@@ -81,8 +81,10 @@ def update_analysis(project_id, analysis_id):
     try:
         ProjectFileService.write_file(project.path, analysis_path, data["sql"])
         return jsonify({"message": "Analysis updated"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to update analysis"}), 500
 
 
 @bp.route("/<analysis_id>", methods=["DELETE"])

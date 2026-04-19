@@ -128,8 +128,10 @@ def update_test(project_id, test_id):
     try:
         ProjectFileService.write_file(project.path, file_path, data["sql"])
         return jsonify({"message": "Test updated"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to update test"}), 500
 
 
 @bp.route("/<test_id>", methods=["DELETE"])

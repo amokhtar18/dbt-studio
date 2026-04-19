@@ -98,8 +98,10 @@ def update_macro(project_id, macro_id):
     try:
         ProjectFileService.write_file(project.path, file_path, data["sql"])
         return jsonify({"message": "Macro updated"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to update macro"}), 500
 
 
 @bp.route("/<macro_id>", methods=["DELETE"])

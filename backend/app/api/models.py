@@ -61,8 +61,10 @@ def create_model(project_id):
     try:
         path = ProjectFileService.create_model(project.path, name, sql, config, subfolder)
         return jsonify({"name": name, "path": path, "message": "Model created"}), 201
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to create model"}), 500
 
 
 @bp.route("/<model_id>", methods=["GET"])
@@ -110,8 +112,10 @@ def update_model(project_id, model_id):
     try:
         ProjectFileService.write_file(project.path, file_path, data["sql"])
         return jsonify({"message": "Model updated", "path": file_path})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to update model"}), 500
 
 
 @bp.route("/<model_id>", methods=["DELETE"])

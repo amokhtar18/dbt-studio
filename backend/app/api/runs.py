@@ -185,5 +185,5 @@ def get_artifact(project_id, artifact_name):
         with open(artifact_path, "r", encoding="utf-8") as f:
             data = json.load(f)
         return jsonify(data)
-    except (json.JSONDecodeError, OSError) as e:
-        return jsonify({"error": f"Failed to read artifact: {str(e)}"}), 500
+    except (json.JSONDecodeError, OSError):
+        return jsonify({"error": "Failed to read artifact"}), 500

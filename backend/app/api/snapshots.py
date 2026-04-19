@@ -102,8 +102,10 @@ def update_snapshot(project_id, snapshot_id):
     try:
         ProjectFileService.write_file(project.path, file_path, data["sql"])
         return jsonify({"message": "Snapshot updated"})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to update snapshot"}), 500
 
 
 @bp.route("/<snapshot_id>", methods=["DELETE"])

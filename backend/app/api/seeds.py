@@ -80,8 +80,10 @@ def update_seed(project_id, seed_name):
     try:
         ProjectFileService.write_file(project.path, seed_path, data["content"])
         return jsonify({"message": "Seed updated", "name": seed_name})
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except OSError:
+        return jsonify({"error": "Failed to update seed"}), 500
 
 
 @bp.route("/<seed_name>", methods=["DELETE"])

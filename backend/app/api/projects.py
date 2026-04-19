@@ -132,8 +132,10 @@ def update_config(project_id):
     try:
         config = ProjectFileService.update_project_config(project.path, data)
         return jsonify(config)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except FileNotFoundError:
+        return jsonify({"error": "dbt_project.yml not found"}), 404
+    except OSError:
+        return jsonify({"error": "Failed to update project config"}), 500
 
 
 @bp.route("/<int:project_id>/profiles", methods=["GET"])

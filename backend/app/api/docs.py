@@ -111,8 +111,8 @@ def update_doc(project_id, doc_id):
         try:
             ProjectFileService.write_file(project.path, file_path, new_content)
             return jsonify({"message": "Doc updated"})
-        except Exception as e:
-            return jsonify({"error": str(e)}), 500
+        except (ValueError, OSError):
+            return jsonify({"error": "Failed to update doc"}), 500
 
     return jsonify({"message": "Doc updated"})
 

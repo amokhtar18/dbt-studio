@@ -71,8 +71,8 @@ def install_adapter():
         return jsonify({"error": f"Installation failed: {result.stderr}"}), 500
     except subprocess.TimeoutExpired:
         return jsonify({"error": "Installation timed out"}), 500
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except OSError:
+        return jsonify({"error": "Failed to run installer"}), 500
 
 
 @bp.route("/dbt-versions", methods=["GET"])
