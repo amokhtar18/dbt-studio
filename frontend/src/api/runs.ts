@@ -4,7 +4,7 @@ import { Run } from '@/types';
 export const runsApi = {
   list: async (projectId: string): Promise<Run[]> => {
     const { data } = await client.get(`/projects/${projectId}/runs`);
-    return data;
+    return data.runs ?? data;
   },
 
   get: async (projectId: string, runId: string): Promise<Run> => {

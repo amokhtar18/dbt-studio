@@ -1,4 +1,5 @@
 from .analyses import bp as analyses_bp
+from .connections import bp as connections_bp
 from .docs import bp as docs_bp
 from .explorer import bp as explorer_bp
 from .exposures import bp as exposures_bp
@@ -35,3 +36,4 @@ def register_blueprints(app):
     app.register_blueprint(git_bp)
     app.register_blueprint(schedules_bp)
     app.register_blueprint(settings_bp)
+    app.register_blueprint(connections_bp)

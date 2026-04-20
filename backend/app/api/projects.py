@@ -17,6 +17,29 @@ def list_projects():
     return jsonify([p.to_dict() for p in projects])
 
 
+@bp.route("/browse", methods=["GET"])
+def browse_projects_dir():
+    """List directories in the projects root for discovery / import."""
+    projects_dir = current_app.config["DBT_PROJECTS_DIR"]
+    if not os.path.isdir(projects_dir):
+        return jsonify([])
+
+    registered = {p.path for p in Project.query.all()}
+    result = []
+    for entry in sorted(os.listdir(projects_dir)):
+        full = os.path.join(projects_dir, entry)
+        if not os.path.isdir(full) or entry.startswith("."):
+            continue
+        has_dbt = os.path.isfile(os.path.join(full, "dbt_project.yml"))
+        result.append({
+            "name": entry,
+            "path": full,
+            "is_dbt_project": has_dbt,
+            "registered": full in registered,
+        })
+    return jsonify(result)
+
+
 @bp.route("/", methods=["POST"])
 def create_project():
     data = request.get_json()

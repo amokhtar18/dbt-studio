@@ -35,4 +35,28 @@ export const projectsApi = {
     const { data } = await client.post('/projects/import', payload);
     return data;
   },
+
+  browse: async (): Promise<{ name: string; path: string; is_dbt_project: boolean; registered: boolean }[]> => {
+    const { data } = await client.get('/projects/browse');
+    return data;
+  },
+
+  getFiles: async (id: string, subdir?: string): Promise<{ name: string; path: string; is_dir: boolean; size?: number }[]> => {
+    const params = subdir ? { subdir } : {};
+    const { data } = await client.get(`/projects/${id}/files`, { params });
+    return data;
+  },
+
+  getFileContent: async (id: string, filePath: string): Promise<{ path: string; content: string }> => {
+    const { data } = await client.get(`/projects/${id}/files/${filePath}`);
+    return data;
+  },
+
+  saveFileContent: async (id: string, filePath: string, content: string): Promise<void> => {
+    await client.put(`/projects/${id}/files/${filePath}`, { content });
+  },
+
+  deleteFile: async (id: string, filePath: string): Promise<void> => {
+    await client.delete(`/projects/${id}/files/${filePath}`);
+  },
 };

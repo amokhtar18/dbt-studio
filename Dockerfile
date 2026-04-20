@@ -16,6 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     gcc \
     libpq-dev \
+    freetds-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -3,12 +3,14 @@ import {
   Box, Typography, Paper, Tabs, Tab, Button, Dialog, DialogTitle, DialogContent,
   DialogActions, TextField, Select, MenuItem, FormControl, InputLabel, Chip,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, CircularProgress,
+  Autocomplete,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useProject } from '@/hooks/useProject';
 import { testsApi } from '@/api/tests';
+import { modelsApi } from '@/api/models';
 import { useDbt } from '@/hooks/useDbt';
 import SqlEditor from '@/components/shared/SqlEditor';
 import StatusBadge from '@/components/shared/StatusBadge';
@@ -32,6 +34,14 @@ const TestsPage: React.FC = () => {
     queryFn: () => testsApi.list(projectId),
     enabled: !!projectId,
   });
+
+  const { data: models } = useQuery({
+    queryKey: ['models', projectId],
+    queryFn: () => modelsApi.list(projectId),
+    enabled: !!projectId,
+  });
+
+  const modelNames = (models || []).map((m) => m.name);
 
   const createGenericMutation = useMutation({
     mutationFn: () => testsApi.createGeneric(projectId, genericForm),
@@ -181,7 +191,15 @@ const TestsPage: React.FC = () => {
       <Dialog open={addGenericOpen} onClose={() => setAddGenericOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Add Generic Test</DialogTitle>
         <DialogContent>
-          <TextField fullWidth size="small" label="Model Name" value={genericForm.model} onChange={(e) => setGenericForm({ ...genericForm, model: e.target.value })} sx={{ mt: 1, mb: 2 }} />
+          <Autocomplete
+            fullWidth
+            size="small"
+            options={modelNames}
+            value={genericForm.model || null}
+            onChange={(_, v) => setGenericForm({ ...genericForm, model: v || '' })}
+            renderInput={(params) => <TextField {...params} label="Model Name" />}
+            sx={{ mt: 1, mb: 2 }}
+          />
           <TextField fullWidth size="small" label="Column Name (optional)" value={genericForm.column} onChange={(e) => setGenericForm({ ...genericForm, column: e.target.value })} sx={{ mb: 2 }} />
           <FormControl fullWidth size="small" sx={{ mb: 2 }}>
             <InputLabel>Test Type</InputLabel>

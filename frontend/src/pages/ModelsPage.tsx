@@ -7,6 +7,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import CompileIcon from '@mui/icons-material/Code';
 import BugReportIcon from '@mui/icons-material/BugReport';
+import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { modelsApi } from '@/api/models';
@@ -19,6 +20,7 @@ import DagGraph from '@/components/shared/DagGraph';
 import DataGrid from '@/components/shared/DataGrid';
 import ResourceForm from '@/components/shared/ResourceForm';
 import EmptyState from '@/components/shared/EmptyState';
+import ModelWizard from '@/components/shared/ModelWizard';
 import toast from 'react-hot-toast';
 import { FileNode, Model } from '@/types';
 
@@ -47,6 +49,7 @@ const ModelsPage: React.FC = () => {
   const [sql, setSql] = useState('');
   const [yamlContent, setYamlContent] = useState('');
   const [configValues, setConfigValues] = useState<Record<string, unknown>>({});
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const { data: fileTree, isLoading: treeLoading } = useQuery({
     queryKey: ['model-tree', projectId],
@@ -134,8 +137,12 @@ const ModelsPage: React.FC = () => {
     <Box sx={{ display: 'flex', height: 'calc(100vh - 120px)' }}>
       {/* File Tree Panel */}
       <Paper variant="outlined" sx={{ width: 260, flexShrink: 0, overflow: 'auto', mr: 2 }}>
-        <Box sx={{ p: 1 }}>
+        <Box sx={{ p: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="subtitle2" sx={{ px: 1, py: 0.5, color: 'text.secondary' }}>Models</Typography>
+          <Button size="small" startIcon={<AutoFixHighIcon />} onClick={() => setWizardOpen(true)}
+            sx={{ textTransform: 'none', fontSize: 12 }}>
+            Create Model
+          </Button>
         </Box>
         {treeLoading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} /></Box>
@@ -247,6 +254,13 @@ const ModelsPage: React.FC = () => {
           </Box>
         )}
       </Box>
+
+      <ModelWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        projectId={projectId}
+        onCreated={() => queryClient.invalidateQueries({ queryKey: ['model-tree', projectId] })}
+      />
     </Box>
   );
 };

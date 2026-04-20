@@ -12,6 +12,7 @@ def create_app(config_name=None):
         config_name = os.environ.get("FLASK_ENV", "development")
 
     app = Flask(__name__, static_folder=None)
+    app.url_map.strict_slashes = False
     app.config.from_object(config_map.get(config_name, config_map["development"]))
 
     os.makedirs(app.config["DBT_PROJECTS_DIR"], exist_ok=True)
@@ -20,6 +21,9 @@ def create_app(config_name=None):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
+
+    with app.app_context():
+        db.create_all()
 
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 

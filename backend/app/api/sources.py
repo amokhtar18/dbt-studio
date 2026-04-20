@@ -1,3 +1,5 @@
+import os
+
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
@@ -14,6 +16,64 @@ def _get_project_or_404(project_id):
     return project
 
 
+def _sources_from_yaml(project_path):
+    """Fallback: read source definitions directly from YAML files."""
+    models_dir = os.path.join(project_path, "models")
+    results = []
+    if not os.path.isdir(models_dir):
+        return results
+
+    for root, _dirs, files in os.walk(models_dir):
+        for fname in files:
+            if not fname.endswith(".yml") and not fname.endswith(".yaml"):
+                continue
+            rel_path = os.path.relpath(os.path.join(root, fname), project_path)
+            try:
+                data = ProjectFileService.read_yaml(project_path, rel_path)
+            except Exception:
+                continue
+            if not data or "sources" not in data:
+                continue
+            for src in data["sources"]:
+                src_name = src.get("name", "")
+                src_db = src.get("database", "")
+                src_schema = src.get("schema", "")
+                src_desc = src.get("description", "")
+                src_freshness = src.get("freshness")
+                tables_raw = src.get("tables", [])
+                table_defs = []
+                for tbl in tables_raw:
+                    cols = []
+                    for c in tbl.get("columns", []):
+                        if isinstance(c, dict):
+                            cols.append({
+                                "name": c.get("name", ""),
+                                "description": c.get("description", ""),
+                                "data_type": c.get("data_type", ""),
+                            })
+                    table_defs.append({
+                        "name": tbl.get("name", ""),
+                        "description": tbl.get("description", ""),
+                        "columns": cols,
+                        "freshness": tbl.get("freshness"),
+                        "loaded_at_field": tbl.get("loaded_at_field", ""),
+                    })
+                results.append({
+                    "id": f"source.{src_name}",
+                    "unique_id": f"source.{src_name}",
+                    "name": src_name,
+                    "source_name": src_name,
+                    "database": src_db,
+                    "schema": src_schema,
+                    "description": src_desc,
+                    "freshness": src_freshness,
+                    "tables": table_defs,
+                    "tags": src.get("tags", []),
+                    "loader": src.get("loader", ""),
+                })
+    return results
+
+
 @bp.route("/", methods=["GET"])
 def list_sources(project_id):
     project = _get_project_or_404(project_id)
@@ -21,6 +81,9 @@ def list_sources(project_id):
         return jsonify({"error": "Project not found"}), 404
 
     sources = ManifestService.get_sources(project.path)
+    if not sources:
+        # Fallback: read directly from YAML files
+        sources = _sources_from_yaml(project.path)
     return jsonify(sources)
 
 
@@ -84,6 +147,12 @@ def get_source(project_id, source_id):
     node = ManifestService.get_node(project.path, source_id)
     if node:
         return jsonify(node)
+
+    # Fallback: find in YAML sources
+    yaml_sources = _sources_from_yaml(project.path)
+    for src in yaml_sources:
+        if src.get("id") == source_id or src.get("name") == source_id:
+            return jsonify(src)
     return jsonify({"error": "Source not found"}), 404
 
 

@@ -1,5 +1,5 @@
-from app import create_app
-from app.extensions import socketio
+from backend.app import create_app
+from backend.app.extensions import socketio
 
 app = create_app("production")
 

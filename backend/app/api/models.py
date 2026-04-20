@@ -18,6 +18,18 @@ def _get_project_or_404(project_id):
     return project
 
 
+def _find_model_file(project_path, model_id):
+    """Search for a model SQL file by name across the models directory."""
+    models_dir = os.path.join(project_path, "models")
+    if not os.path.isdir(models_dir):
+        return None
+    target = f"{model_id}.sql"
+    for root, _dirs, files in os.walk(models_dir):
+        if target in files:
+            return os.path.relpath(os.path.join(root, target), project_path)
+    return None
+
+
 @bp.route("/", methods=["GET"])
 def list_models(project_id):
     project = _get_project_or_404(project_id)
@@ -67,6 +79,34 @@ def create_model(project_id):
         return jsonify({"error": "Failed to create model"}), 500
 
 
+@bp.route("/tree", methods=["GET"])
+def get_file_tree(project_id):
+    project = _get_project_or_404(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+
+    models_dir = os.path.join(project.path, "models")
+    if not os.path.isdir(models_dir):
+        return jsonify([])
+
+    def _build_tree(directory, rel_prefix="models"):
+        nodes = []
+        for entry in sorted(os.listdir(directory)):
+            if entry.startswith(".") or entry == "__pycache__":
+                continue
+            full = os.path.join(directory, entry)
+            rel = f"{rel_prefix}/{entry}"
+            if os.path.isdir(full):
+                children = _build_tree(full, rel)
+                nodes.append({"name": entry, "path": rel, "type": "directory", "children": children})
+            elif entry.endswith((".sql", ".yml", ".yaml")):
+                nodes.append({"name": entry, "path": rel, "type": "file"})
+        return nodes
+
+    tree = _build_tree(models_dir)
+    return jsonify(tree)
+
+
 @bp.route("/<model_id>", methods=["GET"])
 def get_model(project_id, model_id):
     project = _get_project_or_404(project_id)
@@ -85,12 +125,14 @@ def get_model(project_id, model_id):
         return jsonify({**node, "sql": sql})
 
     # Fallback: treat model_id as a file path or name
-    model_path = os.path.join("models", f"{model_id}.sql")
-    try:
-        sql = ProjectFileService.read_file(project.path, model_path)
-        return jsonify({"name": model_id, "sql": sql, "path": model_path})
-    except FileNotFoundError:
-        return jsonify({"error": "Model not found"}), 404
+    model_path = _find_model_file(project.path, model_id)
+    if model_path:
+        try:
+            sql = ProjectFileService.read_file(project.path, model_path)
+            return jsonify({"name": model_id, "sql": sql, "path": model_path, "resource_type": "model"})
+        except FileNotFoundError:
+            pass
+    return jsonify({"error": "Model not found"}), 404
 
 
 @bp.route("/<model_id>", methods=["PUT"])
@@ -107,7 +149,7 @@ def update_model(project_id, model_id):
     if node:
         file_path = node.get("original_file_path", "")
     else:
-        file_path = os.path.join("models", f"{model_id}.sql")
+        file_path = _find_model_file(project.path, model_id) or os.path.join("models", f"{model_id}.sql")
 
     try:
         ProjectFileService.write_file(project.path, file_path, data["sql"])
@@ -128,7 +170,7 @@ def delete_model(project_id, model_id):
     if node:
         file_path = node.get("original_file_path", "")
     else:
-        file_path = os.path.join("models", f"{model_id}.sql")
+        file_path = _find_model_file(project.path, model_id) or os.path.join("models", f"{model_id}.sql")
 
     try:
         ProjectFileService.delete_file(project.path, file_path)
@@ -263,3 +305,92 @@ def get_model_lineage(project_id, model_id):
     depth = int(request.args.get("depth", 3))
     lineage = ManifestService.get_lineage(project.path, model_id, direction, depth)
     return jsonify(lineage)
+
+
+@bp.route("/<model_id>/sql", methods=["GET"])
+def get_model_sql(project_id, model_id):
+    project = _get_project_or_404(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+
+    node = ManifestService.get_node(project.path, model_id)
+    if node:
+        file_path = node.get("original_file_path", "")
+    else:
+        file_path = _find_model_file(project.path, model_id) or os.path.join("models", f"{model_id}.sql")
+
+    try:
+        sql = ProjectFileService.read_file(project.path, file_path)
+        return jsonify({"sql": sql})
+    except FileNotFoundError:
+        return jsonify({"sql": ""}), 404
+
+
+@bp.route("/<model_id>/sql", methods=["PUT"])
+def update_model_sql(project_id, model_id):
+    project = _get_project_or_404(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+
+    data = request.get_json()
+    if not data or "sql" not in data:
+        return jsonify({"error": "SQL content is required"}), 400
+
+    node = ManifestService.get_node(project.path, model_id)
+    if node:
+        file_path = node.get("original_file_path", "")
+    else:
+        file_path = _find_model_file(project.path, model_id) or os.path.join("models", f"{model_id}.sql")
+
+    try:
+        ProjectFileService.write_file(project.path, file_path, data["sql"])
+        return jsonify({"message": "SQL updated"})
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@bp.route("/<model_id>/schema", methods=["GET"])
+def get_model_schema(project_id, model_id):
+    project = _get_project_or_404(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+
+    node = ManifestService.get_node(project.path, model_id)
+    if node:
+        file_path = node.get("original_file_path", "")
+    else:
+        file_path = _find_model_file(project.path, model_id) or os.path.join("models", f"{model_id}.sql")
+
+    try:
+        schema_info = ProjectFileService.get_schema_yml(project.path, file_path)
+        import yaml
+        return jsonify({"yaml": yaml.dump(schema_info["data"], default_flow_style=False)})
+    except Exception:
+        return jsonify({"yaml": ""})
+
+
+@bp.route("/<model_id>/schema", methods=["PUT"])
+def update_model_schema(project_id, model_id):
+    project = _get_project_or_404(project_id)
+    if not project:
+        return jsonify({"error": "Project not found"}), 404
+
+    data = request.get_json()
+    if not data or "yaml" not in data:
+        return jsonify({"error": "YAML content is required"}), 400
+
+    import yaml
+    try:
+        parsed = yaml.safe_load(data["yaml"])
+    except yaml.YAMLError as e:
+        return jsonify({"error": f"Invalid YAML: {e}"}), 400
+
+    node = ManifestService.get_node(project.path, model_id)
+    if node:
+        file_path = node.get("original_file_path", "")
+    else:
+        file_path = _find_model_file(project.path, model_id) or os.path.join("models", f"{model_id}.sql")
+
+    schema_info = ProjectFileService.get_schema_yml(project.path, file_path)
+    ProjectFileService.write_yaml(project.path, schema_info["path"], parsed)
+    return jsonify({"message": "Schema updated"})

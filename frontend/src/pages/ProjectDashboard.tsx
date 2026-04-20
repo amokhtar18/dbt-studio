@@ -136,10 +136,10 @@ const ProjectDashboard: React.FC = () => {
               <Typography variant="h6">Lineage Preview</Typography>
               <Button size="small" onClick={() => navigate(`/projects/${projectId}/explorer`)}>Full View</Button>
             </Box>
-            {dagData && dagData.nodes.length > 0 ? (
+            {dagData?.nodes && dagData.nodes.length > 0 ? (
               <DagGraph
                 nodes={dagData.nodes}
-                edges={dagData.edges}
+                edges={dagData.edges ?? []}
                 height="250px"
                 onNodeClick={(nodeId) => navigate(`/projects/${projectId}/models/${nodeId}`)}
               />
