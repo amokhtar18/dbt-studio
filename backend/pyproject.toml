@@ -1,0 +1,46 @@
+[project]
+name = "dbt-studio-backend"
+version = "0.1.0"
+description = "Flask backend for dbt-studio - a no-code GUI for dbt Core"
+requires-python = ">=3.10"
+dependencies = [
+    "flask>=3.0",
+    "flask-socketio>=5.3",
+    "flask-cors>=4.0",
+    "flask-login>=0.6",
+    "flask-sqlalchemy>=3.1",
+    "flask-migrate>=4.0",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "ruamel.yaml>=0.18",
+    "python-socketio>=5.10",
+    "eventlet>=0.35",
+    "apscheduler>=3.10",
+    "cryptography>=41.0",
+    "gitpython>=3.1",
+    "watchdog>=3.0",
+    "dbt-core>=1.7",
+    "dbt-duckdb>=1.7",
+    "dbt-postgres>=1.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.1",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
